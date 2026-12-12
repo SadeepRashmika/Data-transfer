@@ -1,0 +1,14 @@
+{
+  "name": "localshare-studio",
+  "version": "2.0.0",
+  "description": "Zero-dependency cross-platform Wi-Fi file and folder transfer studio with streaming ZIP64, resumable chunked uploads, and real-time SSE sync",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/server.test.js"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.15.0"
+  }
+}
