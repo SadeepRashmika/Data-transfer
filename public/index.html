@@ -256,6 +256,18 @@
             <input id="rootPathInput" type="text" spellcheck="false" />
             <button id="changeRootBtn" class="btn btn-secondary" data-i18n="changeFolder">Change Folder</button>
           </div>
+
+          <div id="hostSessionBar" class="host-session-bar hidden">
+            <label class="toggle-chip" for="autoCleanToggle">
+              <input id="autoCleanToggle" type="checkbox" checked />
+              <span data-i18n="autoCleanLabel">Auto-clean session uploads on server exit</span>
+            </label>
+            <span id="sessionUploadCountPill" class="pill pill-subtle">0 session uploads</span>
+            <div class="host-session-actions">
+              <button id="clearUploadsBtn" type="button" class="btn btn-secondary btn-xs" data-i18n="clearUploadsBtn">Clear Session Uploads</button>
+              <button id="stopServerBtn" type="button" class="btn btn-danger-soft btn-xs" data-i18n="stopServerBtn">Stop & Clean Server</button>
+            </div>
+          </div>
         </div>
         <div id="qrPanel" class="qr-panel hidden">
           <div id="qrBox" class="qr-box"></div>

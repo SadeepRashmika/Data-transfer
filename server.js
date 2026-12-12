@@ -17,6 +17,7 @@ function parseArgs(argv) {
     port: Number(process.env.PORT) || DEFAULT_PORT,
     dir: process.env.SHARE_DIR || path.join(__dirname, 'shared'),
     pin: process.env.SHARE_PASSWORD || process.env.SHARE_PIN || '',
+    keepUploads: process.env.KEEP_UPLOADS === '1',
   };
 
   for (let i = 2; i < argv.length; i++) {
@@ -27,6 +28,8 @@ function parseArgs(argv) {
       opts.dir = argv[++i];
     } else if ((arg === '--pin' || arg === '--password' || arg === '--pass') && argv[i + 1]) {
       opts.pin = String(argv[++i]);
+    } else if (arg === '--keep-uploads') {
+      opts.keepUploads = true;
     } else if (!arg.startsWith('-') && !opts.positionalDirUsed) {
       opts.dir = arg;
       opts.positionalDirUsed = true;
@@ -38,10 +41,65 @@ function parseArgs(argv) {
 const config = parseArgs(process.argv);
 let sharedRoot = path.resolve(config.dir);
 let pinCode = config.pin.trim();
+let autoCleanOnExit = !config.keepUploads;
 const validTokens = new Set();
 const authFailures = new Map();
 const uploadOrderMap = new Map();
+const sessionUploadedFiles = new Set();
+const sessionCreatedDirs = new Set();
 let lastUploadOrder = 0;
+
+function trackNewDirectories(targetDir) {
+  let cur = path.resolve(targetDir);
+  const rootResolved = path.resolve(sharedRoot);
+  while (cur !== rootResolved && cur.startsWith(rootResolved + path.sep)) {
+    if (!fs.existsSync(cur)) {
+      sessionCreatedDirs.add(cur);
+    }
+    cur = path.dirname(cur);
+  }
+}
+
+function cleanupSessionUploads() {
+  let removedFiles = 0;
+  let removedDirs = 0;
+
+  for (const filePath of Array.from(sessionUploadedFiles)) {
+    try {
+      if (fs.existsSync(filePath)) {
+        fs.rmSync(filePath, { force: true });
+        removedFiles += 1;
+      }
+    } catch {
+      // Ignore locked or already deleted files
+    }
+    sessionUploadedFiles.delete(filePath);
+  }
+
+  // Clean up temporary resumable upload chunks
+  try {
+    const resumeDir = path.join(sharedRoot, '.dt-resume');
+    if (fs.existsSync(resumeDir)) {
+      fs.rmSync(resumeDir, { recursive: true, force: true });
+    }
+  } catch {}
+
+  // Remove empty directories that were created during this session (deepest first)
+  const dirsDesc = Array.from(sessionCreatedDirs).sort((a, b) => b.length - a.length);
+  for (const dirPath of dirsDesc) {
+    try {
+      if (fs.existsSync(dirPath) && fs.readdirSync(dirPath).length === 0) {
+        fs.rmdirSync(dirPath);
+        removedDirs += 1;
+      }
+    } catch {
+      // Keep non-empty directories intact
+    }
+    sessionCreatedDirs.delete(dirPath);
+  }
+
+  return { removedFiles, removedDirs };
+}
 
 function nextUploadOrder() {
   const now = Date.now() * 1000;
@@ -538,6 +596,8 @@ async function handleRequest(req, res) {
       platform: process.platform,
       port: activePort,
       sharedRoot: authed ? sharedRoot : undefined,
+      autoCleanOnExit: authed ? autoCleanOnExit : undefined,
+      sessionUploadCount: authed ? sessionUploadedFiles.size : undefined,
       disk,
       urls: authed ? urls : undefined,
       stats: authed ? sessionStats : undefined,
@@ -662,6 +722,7 @@ async function handleRequest(req, res) {
             size,
             mtime: st.mtimeMs,
             uploadOrder: uploadOrderMap.has(itemRel) ? uploadOrderMap.get(itemRel) : fallbackOrder,
+            isSessionUpload: sessionUploadedFiles.has(childFull) || sessionCreatedDirs.has(childFull),
           });
         } catch {
           // Skip unreadable files
@@ -778,6 +839,7 @@ async function handleRequest(req, res) {
 
       const { fullPath } = resolveInsideRoot(combinedRel);
       const parentDir = path.dirname(fullPath);
+      trackNewDirectories(parentDir);
       await fsp.mkdir(parentDir, { recursive: true });
 
       let finalPath = fullPath;
@@ -836,11 +898,19 @@ async function handleRequest(req, res) {
       }
 
       const savedRel = path.relative(sharedRoot, finalPath).replace(/\\/g, '/');
+      sessionUploadedFiles.add(finalPath);
       recordUploadOrder(savedRel);
       sessionStats.uploadedBytes += writtenBytes;
       sessionStats.filesTransferred += 1;
       recordActivity(actorMeta, 'uploaded', savedRel, writtenBytes);
       broadcastEvent('fs-change', { action: 'upload', dir: sanitizeRelativePath(rawTargetDir) });
+      broadcastEvent('settings', {
+        sharedRoot,
+        pinRequired: Boolean(pinCode),
+        passwordRequired: Boolean(pinCode),
+        autoCleanOnExit,
+        sessionUploadCount: sessionUploadedFiles.size,
+      });
 
       return sendJson(res, 200, { ok: true, path: savedRel });
     }
@@ -934,6 +1004,7 @@ async function handleRequest(req, res) {
 
       if (newOffset >= totalSize) {
         const parentDir = path.dirname(fullPath);
+        trackNewDirectories(parentDir);
         await fsp.mkdir(parentDir, { recursive: true });
         let finalPath = fullPath;
         if (fs.existsSync(fullPath) && conflictMode === 'rename') {
@@ -945,10 +1016,18 @@ async function handleRequest(req, res) {
           await fsp.utimes(finalPath, dt, dt).catch(() => {});
         }
         const savedRel = path.relative(sharedRoot, finalPath).replace(/\\/g, '/');
+        sessionUploadedFiles.add(finalPath);
         recordUploadOrder(savedRel);
         sessionStats.filesTransferred += 1;
         recordActivity(actorMeta, 'uploaded', savedRel, totalSize);
         broadcastEvent('fs-change', { action: 'upload', dir: sanitizeRelativePath(rawTargetDir) });
+        broadcastEvent('settings', {
+          sharedRoot,
+          pinRequired: Boolean(pinCode),
+          passwordRequired: Boolean(pinCode),
+          autoCleanOnExit,
+          sessionUploadCount: sessionUploadedFiles.size,
+        });
         return sendJson(res, 200, { ok: true, completed: true, offset: newOffset, path: savedRel });
       }
 
@@ -1009,6 +1088,14 @@ async function handleRequest(req, res) {
           return sendJson(res, 409, { error: `Item "${itemName}" already exists in destination` });
         }
         await fsp.rename(fullPath, targetFull);
+        if (sessionUploadedFiles.has(fullPath)) {
+          sessionUploadedFiles.delete(fullPath);
+          sessionUploadedFiles.add(targetFull);
+        }
+        if (sessionCreatedDirs.has(fullPath)) {
+          sessionCreatedDirs.delete(fullPath);
+          sessionCreatedDirs.add(targetFull);
+        }
         const destRel = destCleanRel ? `${destCleanRel}/${itemName}` : itemName;
         if (uploadOrderMap.has(cleanRel)) {
           uploadOrderMap.set(destRel, uploadOrderMap.get(cleanRel));
@@ -1029,6 +1116,7 @@ async function handleRequest(req, res) {
       }
       const rel = parent ? `${parent}/${name}` : name;
       const { cleanRel, fullPath } = resolveInsideRoot(rel);
+      trackNewDirectories(fullPath);
       await fsp.mkdir(fullPath, { recursive: true });
       recordUploadOrder(cleanRel);
       recordActivity(actorMeta, 'mkdir', cleanRel, 0);
@@ -1054,6 +1142,14 @@ async function handleRequest(req, res) {
         return sendJson(res, 409, { error: 'An item with that name already exists' });
       }
       await fsp.rename(fullPath, destFullPath);
+      if (sessionUploadedFiles.has(fullPath)) {
+        sessionUploadedFiles.delete(fullPath);
+        sessionUploadedFiles.add(destFullPath);
+      }
+      if (sessionCreatedDirs.has(fullPath)) {
+        sessionCreatedDirs.delete(fullPath);
+        sessionCreatedDirs.add(destFullPath);
+      }
       if (uploadOrderMap.has(cleanRel)) {
         uploadOrderMap.set(destRel, uploadOrderMap.get(cleanRel));
         uploadOrderMap.delete(cleanRel);
@@ -1075,9 +1171,18 @@ async function handleRequest(req, res) {
           return sendJson(res, 403, { error: 'Cannot delete root shared folder' });
         }
         await fsp.rm(fullPath, { recursive: true, force: true });
+        sessionUploadedFiles.delete(fullPath);
+        sessionCreatedDirs.delete(fullPath);
       }
       recordActivity(actorMeta, 'deleted', `${paths.length} item(s)`, 0);
       broadcastEvent('fs-change', { action: 'delete' });
+      broadcastEvent('settings', {
+        sharedRoot,
+        pinRequired: Boolean(pinCode),
+        passwordRequired: Boolean(pinCode),
+        autoCleanOnExit,
+        sessionUploadCount: sessionUploadedFiles.size,
+      });
       return sendJson(res, 200, { ok: true });
     }
 
@@ -1207,6 +1312,50 @@ async function handleRequest(req, res) {
       return;
     }
 
+    if (req.method === 'POST' && pathname === '/api/auto-clean') {
+      if (!isLocalhostRequest(req)) {
+        return sendJson(res, 403, { error: 'Only the host laptop can change auto-clean settings' });
+      }
+      const body = await readJsonBody(req);
+      autoCleanOnExit = Boolean(body.enabled);
+      broadcastEvent('settings', {
+        sharedRoot,
+        pinRequired: Boolean(pinCode),
+        passwordRequired: Boolean(pinCode),
+        autoCleanOnExit,
+        sessionUploadCount: sessionUploadedFiles.size,
+      });
+      return sendJson(res, 200, { ok: true, autoCleanOnExit, sessionUploadCount: sessionUploadedFiles.size });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/clear-uploads') {
+      if (!isLocalhostRequest(req)) {
+        return sendJson(res, 403, { error: 'Only the host laptop can clear session uploads' });
+      }
+      const result = cleanupSessionUploads();
+      recordActivity(actorMeta, 'cleared-uploads', `${result.removedFiles} file(s) removed`, 0);
+      broadcastEvent('fs-change', { action: 'clear-uploads' });
+      broadcastEvent('settings', {
+        sharedRoot,
+        pinRequired: Boolean(pinCode),
+        passwordRequired: Boolean(pinCode),
+        autoCleanOnExit,
+        sessionUploadCount: sessionUploadedFiles.size,
+      });
+      return sendJson(res, 200, { ok: true, ...result, sessionUploadCount: sessionUploadedFiles.size });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/shutdown') {
+      if (!isLocalhostRequest(req)) {
+        return sendJson(res, 403, { error: 'Only the host laptop can stop the server' });
+      }
+      const result = autoCleanOnExit ? cleanupSessionUploads() : { removedFiles: 0, removedDirs: 0 };
+      broadcastEvent('server-stopping', { removedFiles: result.removedFiles });
+      sendJson(res, 200, { ok: true, ...result });
+      setTimeout(() => handleShutdown('API'), 150);
+      return;
+    }
+
     sendJson(res, 404, { error: 'API endpoint not found' });
   } catch (err) {
     if (!res.headersSent) {
@@ -1241,6 +1390,7 @@ function startServer(portToTry, retriesLeft = 10) {
     console.log('======================================================');
     console.log(`  Shared Folder : ${sharedRoot}`);
     console.log(`  Password Lock : ${pinCode ? 'YES' : 'No (Set from Host UI)'}`);
+    console.log(`  Exit AutoClean: ${autoCleanOnExit ? 'YES (Session uploads cleaned on exit; downloads kept)' : 'No'}`);
     console.log(`  This Laptop   : http://localhost:${activePort}`);
     if (ips.length > 0) {
       console.log('\n  Open one of these URLs on your other laptop (Mac/Windows):');
@@ -1254,5 +1404,33 @@ function startServer(portToTry, retriesLeft = 10) {
     console.log('======================================================\n');
   });
 }
+
+let shuttingDown = false;
+function handleShutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  if (autoCleanOnExit && signal !== 'API') {
+    const { removedFiles } = cleanupSessionUploads();
+    if (removedFiles > 0) {
+      console.log(`\n[Cleanup] Removed ${removedFiles} session upload(s). Pre-existing & downloaded files kept intact.`);
+    }
+  }
+  for (const client of sseClients) {
+    try {
+      client.res.end();
+    } catch {}
+  }
+  sseClients.clear();
+  try {
+    server.close(() => process.exit(0));
+  } catch {
+    process.exit(0);
+  }
+  setTimeout(() => process.exit(0), 600).unref();
+}
+
+process.on('SIGINT', () => handleShutdown('SIGINT'));
+process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+process.on('SIGHUP', () => handleShutdown('SIGHUP'));
 
 startServer(activePort);

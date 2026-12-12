@@ -403,3 +403,57 @@ test('LocalShare Studio end-to-end API, resumable chunks, hash, move, and ZIP st
     fs.rmSync(testRoot, { recursive: true, force: true });
   }
 });
+
+test('Auto-clean removes session uploads on server stop without deleting pre-existing or downloaded files', async () => {
+  const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'localshare-clean-'));
+  const shareDir = path.join(testRoot, 'share');
+  fs.mkdirSync(shareDir, { recursive: true });
+  const preExistingPath = path.join(shareDir, 'keep-existing.txt');
+  fs.writeFileSync(preExistingPath, 'important-preexisting-file', 'utf8');
+
+  const port = 35700 + Math.floor(Math.random() * 500);
+  let proc;
+
+  try {
+    proc = await startTestServer(shareDir, port);
+    const base = `http://127.0.0.1:${port}`;
+
+    // Upload a file and a nested folder file during this session
+    assert.equal((await fetch(`${base}/api/upload`, {
+      method: 'POST',
+      headers: { 'X-Relative-Path': encodeURIComponent('temp-upload.txt') },
+      body: Buffer.from('temp-1', 'utf8'),
+    })).status, 200);
+
+    assert.equal((await fetch(`${base}/api/upload`, {
+      method: 'POST',
+      headers: { 'X-Relative-Path': encodeURIComponent('TempFolder/inside.txt') },
+      body: Buffer.from('temp-2', 'utf8'),
+    })).status, 200);
+
+    // Download the pre-existing file
+    const dlRes = await fetch(`${base}/api/download?path=${encodeURIComponent('keep-existing.txt')}`);
+    assert.equal(dlRes.status, 200);
+    assert.equal(await dlRes.text(), 'important-preexisting-file');
+
+    // Verify /api/list marks session uploads vs pre-existing
+    const listData = await (await fetch(`${base}/api/list?path=`)).json();
+    const keepItem = listData.items.find((i) => i.name === 'keep-existing.txt');
+    const tempItem = listData.items.find((i) => i.name === 'temp-upload.txt');
+    assert.equal(keepItem.isSessionUpload, false);
+    assert.equal(tempItem.isSessionUpload, true);
+
+    // Stop server via /api/shutdown -> cleans session uploads, keeps pre-existing
+    const stopRes = await fetch(`${base}/api/shutdown`, { method: 'POST' });
+    assert.equal(stopRes.status, 200);
+    const stopData = await stopRes.json();
+    assert.equal(stopData.removedFiles, 2);
+
+    assert.equal(fs.existsSync(preExistingPath), true);
+    assert.equal(fs.existsSync(path.join(shareDir, 'temp-upload.txt')), false);
+    assert.equal(fs.existsSync(path.join(shareDir, 'TempFolder')), false);
+  } finally {
+    if (proc && !proc.killed) proc.kill();
+    fs.rmSync(testRoot, { recursive: true, force: true });
+  }
+});

@@ -79,6 +79,13 @@ const I18N = {
     sortNameAsc: 'Name (A–Z)',
     sortSizeDesc: 'Largest First',
     sortMtimeDesc: 'Newest Modified',
+    autoCleanLabel: 'Auto-clean session uploads on server exit (downloads kept)',
+    clearUploadsBtn: 'Clear Session Uploads',
+    stopServerBtn: 'Stop & Clean Server',
+    sessionBadge: 'Session',
+    clearUploadsConfirm: 'Remove temporary files uploaded during this session? Pre-existing and downloaded files will NOT be deleted.',
+    stopServerConfirm: 'Stop the transfer server now? Temporary session uploads will be cleaned (downloaded & pre-existing files stay safe).',
+    serverStoppedNotice: 'Server stopped and session uploads cleaned.',
   },
   si: {
     zeroDataBadge: 'Internet Data 0% • Local Wi-Fi',
@@ -158,6 +165,13 @@ const I18N = {
     sortNameAsc: 'නම (A–Z)',
     sortSizeDesc: 'විශාලම ඒවා මුලින්',
     sortMtimeDesc: 'අලුතින් වෙනස් කළ',
+    autoCleanLabel: 'Server එක වැසූ විට Upload කළ files මකන්න (Download කළ ඒවා රැඳේ)',
+    clearUploadsBtn: 'Upload කළ ඒවා මකන්න',
+    stopServerBtn: 'Server නවත්වන්න',
+    sessionBadge: 'Session',
+    clearUploadsConfirm: 'මෙම session එකේ upload කළ තාවකාලික files මකන්නද? කලින් තිබූ හා Download කළ files මැකෙන්නේ නැත.',
+    stopServerConfirm: 'Server එක නවත්වන්නද? මෙම session එකේ upload කළ files ඉවත් වන අතර download කළ හා පෙර තිබූ files සුරක්ෂිතව පවතී.',
+    serverStoppedNotice: 'Server එක නවත්වන ලදී.',
   },
 };
 
@@ -652,6 +666,17 @@ function connectSSE() {
     if (s.sharedRoot && $('rootPathInput')) {
       $('rootPathInput').value = s.sharedRoot;
     }
+    if (s.autoCleanOnExit !== undefined || s.sessionUploadCount !== undefined) {
+      renderHostSessionBar(
+        s.autoCleanOnExit !== undefined ? s.autoCleanOnExit : $('autoCleanToggle').checked,
+        s.sessionUploadCount !== undefined ? s.sessionUploadCount : 0
+      );
+    }
+  });
+
+  sseSource.addEventListener('server-stopping', () => {
+    showToast(t('serverStoppedNotice'));
+    $('sseStatusPill').textContent = 'Stopped';
   });
 
   sseSource.addEventListener('auth-required', () => {
@@ -738,6 +763,10 @@ async function loadInfo() {
   if (info.isLocalhost && info.sharedRoot) {
     $('hostRootBar').classList.remove('hidden');
     $('rootPathInput').value = info.sharedRoot;
+    $('hostSessionBar').classList.remove('hidden');
+    renderHostSessionBar(info.autoCleanOnExit !== false, info.sessionUploadCount || 0);
+  } else {
+    $('hostSessionBar').classList.add('hidden');
   }
 
   if (info.isLocalhost && !pwdRequired && !autoPromptShown && !sessionStorage.getItem('dt_pwd_prompt_skipped')) {
@@ -931,7 +960,10 @@ function renderListView(items) {
     const link = document.createElement('a');
     link.className = 'item-link';
     link.href = item.isDirectory ? '#' : `/api/download?path=${encodeURIComponent(item.path)}`;
-    link.innerHTML = `${getFileIconBadge(item)}<span>${escapeHtml(item.name)}</span>`;
+    const sessionTag = item.isSessionUpload
+      ? `<span class="session-tag" title="Auto-cleans on server exit">${escapeHtml(t('sessionBadge'))}</span>`
+      : '';
+    link.innerHTML = `${getFileIconBadge(item)}<span>${escapeHtml(item.name)}</span>${sessionTag}`;
     if (item.isDirectory) {
       link.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1574,6 +1606,65 @@ $('disablePwdBtn').addEventListener('click', async () => {
 $('togglePeekVisBtn').addEventListener('click', () => {
   hostPeekVisible = !hostPeekVisible;
   renderHostPasswordPeek(Boolean(serverInfo && (serverInfo.passwordRequired || serverInfo.pinRequired)));
+});
+
+function renderHostSessionBar(autoClean, count) {
+  const toggle = $('autoCleanToggle');
+  const pill = $('sessionUploadCountPill');
+  const clearBtn = $('clearUploadsBtn');
+  if (toggle) toggle.checked = Boolean(autoClean);
+  if (pill) pill.textContent = `${count} session upload${count === 1 ? '' : 's'}`;
+  if (clearBtn) clearBtn.disabled = count === 0;
+}
+
+$('autoCleanToggle').addEventListener('change', async (e) => {
+  try {
+    const res = await apiJson('/api/auto-clean', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: e.target.checked }),
+    });
+    renderHostSessionBar(res.autoCleanOnExit, res.sessionUploadCount || 0);
+    showToast(res.autoCleanOnExit ? 'Auto-clean on exit: ON' : 'Auto-clean on exit: OFF (uploads will be kept)');
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+$('clearUploadsBtn').addEventListener('click', async () => {
+  const ok = await openActionModal({
+    title: t('clearUploadsBtn'),
+    desc: t('clearUploadsConfirm'),
+    showInput: false,
+    confirmText: t('clearUploadsBtn'),
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    const res = await apiJson('/api/clear-uploads', { method: 'POST' });
+    renderHostSessionBar($('autoCleanToggle').checked, res.sessionUploadCount || 0);
+    await loadFolder(currentPath);
+    showToast(`Cleared ${res.removedFiles || 0} session upload(s)`);
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+$('stopServerBtn').addEventListener('click', async () => {
+  const ok = await openActionModal({
+    title: t('stopServerBtn'),
+    desc: t('stopServerConfirm'),
+    showInput: false,
+    confirmText: t('stopServerBtn'),
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await apiJson('/api/shutdown', { method: 'POST' });
+    showToast(t('serverStoppedNotice'));
+  } catch (err) {
+    showToast(err.message);
+  }
 });
 
 $('copyHostPwdBtn').addEventListener('click', async () => {
