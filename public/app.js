@@ -4,6 +4,8 @@ const I18N = {
   en: {
     zeroDataBadge: '0% Internet Data • Local Wi-Fi',
     liveSync: 'Live Sync',
+    hostAdmin: 'Host Admin',
+    logout: 'Log Out',
     statDevices: 'Connected Devices',
     statTransferred: 'Session Data Moved',
     statFolderItems: 'Current Folder',
@@ -12,11 +14,22 @@ const I18N = {
     verifySha: 'Verify SHA-256',
     moveSelected: 'Move',
     promptMoveDest: 'Enter destination folder path (empty for root folder):',
-    setPin: 'Set PIN',
-    changePin: 'Change PIN',
-    pinTitle: 'PIN Required',
-    pinDesc: 'Enter the security PIN shown on the host laptop to access shared folders.',
-    unlock: 'Unlock',
+    setPin: 'Set Password',
+    changePin: 'Change Password',
+    pinTitle: 'Password Required',
+    pinDesc: 'Enter the access password set on the host laptop to log in and view shared folders.',
+    loginPlaceholder: 'Enter password...',
+    unlock: 'Log In',
+    capsLockOn: 'Caps Lock is ON',
+    pwdModalTitle: 'Set Access Password',
+    pwdModalDesc: 'Give this password to the other person so they must log in before viewing or uploading files.',
+    pwdFieldLabel: 'Access Password',
+    pwdSetupHint: 'Updating the password will automatically require all other devices to log in again.',
+    generatePwd: 'Generate',
+    removePwd: 'Remove Password',
+    savePwd: 'Save Password',
+    openBannerTitle: 'No Password Set Yet',
+    openBannerDesc: 'Anyone on the same Wi-Fi can open this link without logging in. Set a password to protect your shared files.',
     connectTitle: 'Open on your other laptop (Mac or Windows):',
     connectSub: 'Same Wi-Fi network required • No app install needed on the other device.',
     sharedFolderLabel: 'Shared Folder:',
@@ -43,7 +56,7 @@ const I18N = {
     activityTitle: 'Live Activity Feed',
     noActivity: 'Waiting for transfers...',
     copy: 'Copy',
-    copied: 'Copied to clipboard!',
+    copied: 'Copied!',
     download: 'Download',
     downloadZip: 'ZIP',
     preview: 'Preview',
@@ -53,27 +66,49 @@ const I18N = {
     filterPlaceholder: 'Filter files...',
     promptFolderName: 'Enter new folder name:',
     promptRename: 'Enter new name:',
-    promptSetPin: 'Enter a 4-6 digit PIN (leave empty to disable PIN):',
     confirmDelete: 'Delete selected item(s)? This cannot be undone.',
     uploadDone: 'Upload completed!',
     uploadCancelled: 'Upload cancelled.',
+    pwdRequiredErr: 'Please enter a password (or click Remove Password).',
+    pwdSavedToast: 'Access password enabled! Other devices must now log in.',
+    pwdRemovedToast: 'Password removed (Open LAN mode).',
+    authChangedNotice: 'Password updated by host. Please log in again.',
+    loggedOutToast: 'Logged out successfully.',
+    sortUploadAsc: 'Upload Order',
+    sortUploadDesc: 'Latest First',
+    sortNameAsc: 'Name (A–Z)',
+    sortSizeDesc: 'Largest First',
+    sortMtimeDesc: 'Newest Modified',
   },
   si: {
     zeroDataBadge: 'Internet Data 0% • Local Wi-Fi',
     liveSync: 'සජීවී සම්බන්ධතාව',
+    hostAdmin: 'ප්‍රධාන ලැප්ටොප්',
+    logout: 'Log Out',
     statDevices: 'සම්බන්ධිත උපාංග',
     statTransferred: 'හුවමාරු කළ Data',
     statFolderItems: 'වත්මන් Folder එක',
     statDisk: 'ඉතිරි Disk ඉඩ',
-    statSecurity: 'ආරක්ෂාව (PIN)',
+    statSecurity: 'Password ආරක්ෂාව',
     verifySha: 'SHA-256 පරීක්ෂාව',
     moveSelected: 'Move කරන්න',
     promptMoveDest: 'ගෙන යා යුතු Folder path එක ලියන්න (මුල් Folder එකට නම් හිස්ව OK ඔබන්න):',
-    setPin: 'PIN දමන්න',
-    changePin: 'PIN මාරු කරන්න',
-    pinTitle: 'PIN අංකය අවශ්‍යයි',
-    pinDesc: 'Shared folders වෙත පිවිසීමට ප්‍රධාන ලැප්ටොප් එකේ PIN අංකය ඇතුළත් කරන්න.',
-    unlock: 'විවෘත කරන්න',
+    setPin: 'Password දමන්න',
+    changePin: 'Password මාරු',
+    pinTitle: 'Password එක අවශ්‍යයි',
+    pinDesc: 'Shared folders වෙත පිවිසීමට ප්‍රධාන ලැප්ටොප් එකෙන් ලබා දුන් Password එක ඇතුළත් කර Log වන්න.',
+    loginPlaceholder: 'Password එක ලියන්න...',
+    unlock: 'Log වන්න',
+    capsLockOn: 'Caps Lock ON වී ඇත',
+    pwdModalTitle: 'පිවිසුම් Password එක සකසන්න',
+    pwdModalDesc: 'අනිත් පුද්ගලයාට Files බැලීමට හෝ Upload කිරීමට පෙර Log වීමට අවශ්‍ය Password එක මෙතන ලබා දෙන්න.',
+    pwdFieldLabel: 'Access Password එක',
+    pwdSetupHint: 'Password එක වෙනස් කළ විට අනිත් සියලු උපාංග නැවත Log විය යුතුය.',
+    generatePwd: 'අලුත් එකක්',
+    removePwd: 'Password ඉවත් කරන්න',
+    savePwd: 'Password Save කරන්න',
+    openBannerTitle: 'තවම Password එකක් දමා නැත',
+    openBannerDesc: 'එකම Wi-Fi ජාලයේ ඕනෑම අයෙකුට Password නැතිව පිවිසිය හැක. ආරක්ෂාව සඳහා Password එකක් සකසන්න.',
     connectTitle: 'අනිත් ලැප්ටොප් එකේ (Mac හෝ Windows) Browser එකෙන් මෙය විවෘත කරන්න:',
     connectSub: 'ලැප්ටොප් දෙකම එකම Wi-Fi ජාලයේ තිබිය යුතුයි • අනිත් ලැප්ටොප් එකේ App එකක් අවශ්‍ය නැත.',
     sharedFolderLabel: 'Shared Folder එක:',
@@ -85,7 +120,7 @@ const I18N = {
     conflictRename: 'දෙකම තබාගන්න',
     conflictOverwrite: 'Replace කරන්න',
     conflictSkip: 'Skip කරන්න',
-    cancel: 'නවත්වන්න',
+    cancel: 'අවලංගු කරන්න',
     newFolder: '+ අලුත් Folder',
     downloadFolderZip: 'Folder (.zip)',
     downloadSelectedZip: 'තෝරාගත් ඒවා (.zip)',
@@ -110,10 +145,19 @@ const I18N = {
     filterPlaceholder: 'නමින් සොයන්න...',
     promptFolderName: 'අලුත් Folder එකේ නම ලියන්න:',
     promptRename: 'අලුත් නම ලියන්න:',
-    promptSetPin: 'PIN අංකයක් ලබා දෙන්න (PIN ඉවත් කිරීමට හිස්ව OK ඔබන්න):',
     confirmDelete: 'තෝරාගත් Item(s) මැකීමට ඔබට විශ්වාසද?',
     uploadDone: 'Upload සම්පූර්ණයි!',
     uploadCancelled: 'Upload නවත්වන ලදී.',
+    pwdRequiredErr: 'කරුණාකර Password එකක් ඇතුළත් කරන්න.',
+    pwdSavedToast: 'Password ආරක්ෂාව සක්‍රීය කරන ලදී!',
+    pwdRemovedToast: 'Password ඉවත් කරන ලදී (Open LAN).',
+    authChangedNotice: 'Host විසින් Password එක වෙනස් කර ඇත. කරුණාකර නැවත Log වන්න.',
+    loggedOutToast: 'සාර්ථකව Log Out විය.',
+    sortUploadAsc: 'Upload කළ පිළිවෙල',
+    sortUploadDesc: 'අලුත්ම ඒවා මුලින්',
+    sortNameAsc: 'නම (A–Z)',
+    sortSizeDesc: 'විශාලම ඒවා මුලින්',
+    sortMtimeDesc: 'අලුතින් වෙනස් කළ',
   },
 };
 
@@ -121,8 +165,8 @@ let lang = localStorage.getItem('dt_lang') || 'en';
 let theme = localStorage.getItem('dt_theme') || 'dark';
 let viewMode = localStorage.getItem('dt_view') || 'list';
 let soundEnabled = localStorage.getItem('dt_sound') !== 'off';
-let sortKey = 'name';
-let sortAsc = true;
+let sortKey = localStorage.getItem('dt_sort_key') || 'upload';
+let sortAsc = localStorage.getItem('dt_sort_asc') !== 'desc';
 const DEFAULT_TITLE = 'LocalShare Studio — Zero-Data Wi-Fi Folder Transfer';
 let previewingItem = null;
 
@@ -134,6 +178,9 @@ let selectedPaths = new Set();
 let activeUploadController = null;
 let serverInfo = null;
 let sseSource = null;
+let currentHostPassword = '';
+let hostPeekVisible = false;
+let autoPromptShown = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -143,7 +190,9 @@ function t(key) {
 
 function applyTheme() {
   document.documentElement.setAttribute('data-theme', theme);
-  $('themeToggle').textContent = theme === 'dark' ? '☀ Light' : '🌙 Dark';
+  const label = theme === 'dark' ? '☀ Light' : '🌙 Dark';
+  $('themeToggle').textContent = label;
+  if ($('loginThemeToggle')) $('loginThemeToggle').textContent = label;
 }
 
 function applySoundLabel() {
@@ -174,10 +223,13 @@ function renderDiskStats(disk) {
   if (!disk || !disk.totalBytes) {
     $('statDiskFree').textContent = '—';
     $('statDiskTotal').textContent = '';
+    $('diskUsedBar').style.width = '0%';
     return;
   }
   $('statDiskFree').textContent = formatBytes(disk.freeBytes);
   $('statDiskTotal').textContent = `of ${formatBytes(disk.totalBytes)}`;
+  const usedPct = Math.max(0, Math.min(100, ((disk.totalBytes - disk.freeBytes) / disk.totalBytes) * 100));
+  $('diskUsedBar').style.width = `${usedPct.toFixed(1)}%`;
 }
 
 function renderQrForUrl(url) {
@@ -186,6 +238,9 @@ function renderQrForUrl(url) {
     $('qrBox').innerHTML = window.LocalShareQR.renderSvg(url, 128);
     $('qrLabel').textContent = url.replace(/^https?:\/\//, '');
     $('qrPanel').classList.remove('hidden');
+    document.querySelectorAll('.url-chip').forEach((chip) => {
+      chip.classList.toggle('active-qr', chip.dataset.url === url);
+    });
   } catch {
     $('qrPanel').classList.add('hidden');
   }
@@ -197,6 +252,10 @@ function applyTranslations() {
     el.textContent = t(key);
   });
   $('searchInput').placeholder = t('filterPlaceholder');
+  $('pinInput').placeholder = t('loginPlaceholder');
+  if (serverInfo) {
+    renderPinStatus(Boolean(serverInfo.passwordRequired || serverInfo.pinRequired));
+  }
   renderBreadcrumbs();
   renderExplorer();
 }
@@ -206,7 +265,7 @@ function showToast(msg) {
   toast.textContent = msg;
   toast.classList.remove('hidden');
   clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2600);
+  showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2800);
 }
 
 function formatBytes(bytes) {
@@ -244,16 +303,35 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function getFileIcon(item) {
-  if (item.isDirectory) return '📁';
+function linkifyText(str) {
+  const escaped = escapeHtml(str);
+  return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+
+function getFileIconBadge(item) {
+  if (item.isDirectory) {
+    return `<span class="file-icon-badge icon-folder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>`;
+  }
   const ext = (item.name.split('.').pop() || '').toLowerCase();
-  if (['mp4', 'mkv', 'mov', 'avi', 'webm'].includes(ext)) return '🎬';
-  if (['mp3', 'wav', 'flac', 'm4a', 'ogg'].includes(ext)) return '🎵';
-  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return '🖼️';
-  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return '🗜️';
-  if (['pdf'].includes(ext)) return '📕';
-  if (['js', 'ts', 'py', 'html', 'css', 'json', 'md', 'sh', 'bat'].includes(ext)) return '💻';
-  return '📄';
+  if (['mp4', 'mkv', 'mov', 'avi', 'webm'].includes(ext)) {
+    return `<span class="file-icon-badge icon-video"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>`;
+  }
+  if (['mp3', 'wav', 'flac', 'm4a', 'ogg'].includes(ext)) {
+    return `<span class="file-icon-badge icon-audio"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>`;
+  }
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) {
+    return `<span class="file-icon-badge icon-image"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>`;
+  }
+  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
+    return `<span class="file-icon-badge icon-zip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg></span>`;
+  }
+  if (ext === 'pdf') {
+    return `<span class="file-icon-badge icon-pdf"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>`;
+  }
+  if (['js', 'ts', 'py', 'html', 'css', 'json', 'md', 'sh', 'bat'].includes(ext)) {
+    return `<span class="file-icon-badge icon-code"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>`;
+  }
+  return `<span class="file-icon-badge icon-file"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></span>`;
 }
 
 function isPreviewable(name) {
@@ -267,17 +345,140 @@ function isPreviewable(name) {
   ].includes(ext);
 }
 
+function showLoginScreen(hostName = '') {
+  if (sseSource) {
+    sseSource.close();
+    sseSource = null;
+  }
+  $('appShell').classList.add('hidden');
+  $('pinOverlay').classList.remove('hidden');
+  if (hostName) {
+    $('loginHostBadge').textContent = `Host: ${hostName}`;
+    $('loginHostBadge').classList.remove('hidden');
+  }
+  $('pinInput').value = '';
+  $('pinError').classList.add('hidden');
+  setTimeout(() => $('pinInput').focus(), 40);
+}
+
 async function apiJson(url, options = {}) {
   const res = await fetch(url, options);
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401) {
-    $('pinOverlay').classList.remove('hidden');
+  if (res.status === 401 && url !== '/api/auth') {
+    showLoginScreen(serverInfo && serverInfo.hostName);
     throw new Error(data.error || 'Unauthorized');
   }
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data;
+}
+
+// --- In-App Action Modal (replaces native prompt & confirm) ---
+function openActionModal({ title, desc = '', defaultValue = '', showInput = false, confirmText = 'OK', danger = false }) {
+  return new Promise((resolve) => {
+    const overlay = $('actionModalOverlay');
+    const input = $('actionModalInput');
+    const confirmBtn = $('actionModalConfirmBtn');
+
+    $('actionModalTitle').textContent = title;
+    $('actionModalDesc').textContent = desc;
+    confirmBtn.textContent = confirmText;
+    confirmBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+
+    if (showInput) {
+      input.classList.remove('hidden');
+      input.value = defaultValue;
+    } else {
+      input.classList.add('hidden');
+      input.value = '';
+    }
+
+    overlay.classList.remove('hidden');
+    if (showInput) {
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 30);
+    } else {
+      setTimeout(() => confirmBtn.focus(), 30);
+    }
+
+    const cleanup = () => {
+      overlay.classList.add('hidden');
+      $('actionModalForm').removeEventListener('submit', onSubmit);
+      $('actionModalCancelBtn').removeEventListener('click', onCancel);
+      $('closeActionModalBtn').removeEventListener('click', onCancel);
+      overlay.removeEventListener('click', onBackdrop);
+    };
+
+    const onSubmit = (e) => {
+      e.preventDefault();
+      const val = showInput ? input.value : true;
+      cleanup();
+      resolve(val);
+    };
+
+    const onCancel = () => {
+      cleanup();
+      resolve(null);
+    };
+
+    const onBackdrop = (e) => {
+      if (e.target === overlay) onCancel();
+    };
+
+    $('actionModalForm').addEventListener('submit', onSubmit);
+    $('actionModalCancelBtn').addEventListener('click', onCancel);
+    $('closeActionModalBtn').addEventListener('click', onCancel);
+    overlay.addEventListener('click', onBackdrop);
+  });
+}
+
+// --- Host Password Setup Modal ---
+function generateReadablePassword() {
+  const words = ['NOVA', 'LUNA', 'STAR', 'WIFI', 'FAST', 'LINK', 'BLUE', 'SYNC'];
+  const word = words[Math.floor(Math.random() * words.length)];
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `${word}-${num}`;
+}
+
+function openPasswordModal() {
+  const overlay = $('passwordModalOverlay');
+  const input = $('hostPwdInput');
+  $('pwdSetupError').classList.add('hidden');
+  input.value = currentHostPassword || '';
+  input.type = 'password';
+  if (currentHostPassword) {
+    $('disablePwdBtn').classList.remove('hidden');
+  } else {
+    $('disablePwdBtn').classList.add('hidden');
+  }
+  overlay.classList.remove('hidden');
+  setTimeout(() => input.focus(), 40);
+}
+
+function closePasswordModal(markSkipped = false) {
+  $('passwordModalOverlay').classList.add('hidden');
+  if (markSkipped) {
+    sessionStorage.setItem('dt_pwd_prompt_skipped', '1');
+  }
+}
+
+async function saveHostPassword(nextPassword) {
+  const res = await apiJson('/api/password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: nextPassword }),
+  });
+  currentHostPassword = res.currentPassword || '';
+  if (serverInfo) {
+    serverInfo.pinRequired = Boolean(res.pinRequired);
+    serverInfo.passwordRequired = Boolean(res.passwordRequired);
+  }
+  renderPinStatus(Boolean(res.passwordRequired));
+  closePasswordModal(false);
+  showToast(res.passwordRequired ? t('pwdSavedToast') : t('pwdRemovedToast'));
 }
 
 // --- Telemetry & Live Updates ---
@@ -309,11 +510,34 @@ function renderStats(stats) {
   $('statFilesCount').textContent = `${stats.filesTransferred || 0} transfers`;
 }
 
+function renderHostPasswordPeek(passwordRequired) {
+  const row = $('hostPwdPeekRow');
+  if (!serverInfo || !serverInfo.isLocalhost || !passwordRequired || !currentHostPassword) {
+    row.classList.add('hidden');
+    return;
+  }
+  row.classList.remove('hidden');
+  $('hostPwdValue').textContent = hostPeekVisible
+    ? currentHostPassword
+    : '•'.repeat(Math.max(6, Math.min(12, currentHostPassword.length)));
+}
+
 function renderPinStatus(pinRequired) {
-  $('statPinLabel').textContent = pinRequired ? 'PIN Protected' : 'Open LAN';
+  $('statPinLabel').textContent = pinRequired ? 'Password Locked' : 'Open LAN';
+  $('statPinIcon').textContent = pinRequired ? '🔒' : '🔓';
   if (serverInfo && serverInfo.isLocalhost) {
     $('togglePinBtn').classList.remove('hidden');
     $('togglePinBtn').textContent = pinRequired ? t('changePin') : t('setPin');
+    $('openSecurityBanner').classList.toggle('hidden', pinRequired);
+    $('logoutBtn').classList.add('hidden');
+    renderHostPasswordPeek(pinRequired);
+  } else {
+    // Allow setting initial password from any device when none is set yet
+    $('togglePinBtn').classList.toggle('hidden', pinRequired);
+    $('togglePinBtn').textContent = t('setPin');
+    $('openSecurityBanner').classList.toggle('hidden', pinRequired);
+    $('hostPwdPeekRow').classList.add('hidden');
+    $('logoutBtn').classList.toggle('hidden', !pinRequired);
   }
 }
 
@@ -328,7 +552,7 @@ function renderSnippets(snippets = []) {
     const card = document.createElement('div');
     card.className = 'snippet-item';
     card.innerHTML = `
-      <pre class="snippet-text">${escapeHtml(s.text)}</pre>
+      <pre class="snippet-text">${linkifyText(s.text)}</pre>
       <div class="snippet-footer">
         <span>${escapeHtml(s.os)} • ${formatDate(s.time)}</span>
         <div style="display:flex;gap:4px">
@@ -356,6 +580,13 @@ function renderSnippets(snippets = []) {
   }
 }
 
+function getActivityDotClass(action) {
+  if (action === 'uploaded') return 'dot-upload';
+  if (action === 'deleted') return 'dot-delete';
+  if (action.includes('password') || action === 'logged-in') return 'dot-auth';
+  return '';
+}
+
 function renderActivity(entries = []) {
   const list = $('activityList');
   list.innerHTML = '';
@@ -367,9 +598,10 @@ function renderActivity(entries = []) {
     const row = document.createElement('div');
     row.className = 'activity-item';
     const sizeText = e.bytes > 0 ? ` (${formatBytes(e.bytes)})` : '';
+    const dotClass = getActivityDotClass(e.action || '');
     row.innerHTML = `
       <div class="activity-top">
-        <strong>${escapeHtml(e.actor)}</strong>
+        <span class="activity-actor"><span class="activity-dot ${dotClass}"></span><strong>${escapeHtml(e.actor)}</strong></span>
         <span class="muted">${escapeHtml(e.action)}${escapeHtml(sizeText)}</span>
       </div>
       <div class="activity-target">${escapeHtml(e.target)}</div>
@@ -409,10 +641,22 @@ function connectSSE() {
 
   sseSource.addEventListener('settings', (e) => {
     const s = JSON.parse(e.data);
-    renderPinStatus(s.pinRequired);
+    if (s.currentPassword !== undefined) {
+      currentHostPassword = s.currentPassword;
+    }
+    if (serverInfo) {
+      serverInfo.pinRequired = Boolean(s.pinRequired);
+      serverInfo.passwordRequired = Boolean(s.passwordRequired || s.pinRequired);
+    }
+    renderPinStatus(Boolean(s.pinRequired || s.passwordRequired));
     if (s.sharedRoot && $('rootPathInput')) {
       $('rootPathInput').value = s.sharedRoot;
     }
+  });
+
+  sseSource.addEventListener('auth-required', () => {
+    showLoginScreen(serverInfo && serverInfo.hostName);
+    showToast(t('authChangedNotice'));
   });
 
   sseSource.addEventListener('fs-change', () => {
@@ -429,16 +673,27 @@ function connectSSE() {
 async function loadInfo() {
   const info = await apiJson('/api/info');
   serverInfo = info;
+  const pwdRequired = Boolean(info.passwordRequired || info.pinRequired);
 
-  if (!info.authorized && info.pinRequired) {
-    $('pinOverlay').classList.remove('hidden');
+  if (!info.authorized && pwdRequired) {
+    showLoginScreen(info.hostName);
     return false;
   }
 
   $('pinOverlay').classList.add('hidden');
+  $('appShell').classList.remove('hidden');
+
+  if (info.isLocalhost) {
+    currentHostPassword = info.currentPassword || '';
+    $('hostRolePill').classList.remove('hidden');
+  } else {
+    currentHostPassword = '';
+    $('hostRolePill').classList.add('hidden');
+  }
+
   $('hostMeta').textContent = `Host: ${info.hostName} (${info.platform === 'darwin' ? 'macOS' : info.platform === 'win32' ? 'Windows' : info.platform})`;
 
-  renderPinStatus(info.pinRequired);
+  renderPinStatus(pwdRequired);
   renderStats(info.stats);
   renderDiskStats(info.disk);
   renderDevices(info.devices || []);
@@ -453,10 +708,10 @@ async function loadInfo() {
     if (info.mdnsUrl) {
       allLinks.push({ name: 'mDNS (Mac/Win)', url: info.mdnsUrl });
     }
-    renderQrForUrl(info.urls[0].url);
     for (const u of allLinks) {
       const chip = document.createElement('div');
       chip.className = 'url-chip';
+      chip.dataset.url = u.url;
       chip.innerHTML = `
         <code>${escapeHtml(u.url)}</code>
         <span class="iface">${escapeHtml(u.name)}</span>
@@ -465,21 +720,29 @@ async function loadInfo() {
       chip.querySelector('code').style.cursor = 'pointer';
       chip.querySelector('code').title = 'Show QR Code';
       chip.querySelector('code').addEventListener('click', () => renderQrForUrl(u.url));
-      chip.querySelector('button').addEventListener('click', async () => {
+      const copyBtn = chip.querySelector('button');
+      copyBtn.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(u.url);
-          showToast(t('copied'));
+          copyBtn.textContent = '✓ ' + t('copied');
+          setTimeout(() => { copyBtn.textContent = t('copy'); }, 1500);
         } catch {
           prompt('Copy URL:', u.url);
         }
       });
       urlList.appendChild(chip);
     }
+    renderQrForUrl(info.urls[0].url);
   }
 
   if (info.isLocalhost && info.sharedRoot) {
     $('hostRootBar').classList.remove('hidden');
     $('rootPathInput').value = info.sharedRoot;
+  }
+
+  if (info.isLocalhost && !pwdRequired && !autoPromptShown && !sessionStorage.getItem('dt_pwd_prompt_skipped')) {
+    autoPromptShown = true;
+    openPasswordModal();
   }
 
   connectSSE();
@@ -563,12 +826,27 @@ function getFilteredSortedItems() {
   list.sort((a, b) => {
     if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
     let cmp = 0;
-    if (sortKey === 'size') cmp = a.size - b.size;
-    else if (sortKey === 'mtime') cmp = a.mtime - b.mtime;
-    else cmp = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+    if (sortKey === 'upload') {
+      cmp = (a.uploadOrder || a.mtime || 0) - (b.uploadOrder || b.mtime || 0);
+      if (cmp === 0) cmp = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+    } else if (sortKey === 'size') {
+      cmp = a.size - b.size;
+    } else if (sortKey === 'mtime') {
+      cmp = a.mtime - b.mtime;
+    } else {
+      cmp = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+    }
     return sortAsc ? cmp : -cmp;
   });
   return list;
+}
+
+function syncSortSelect() {
+  const select = $('sortSelect');
+  if (!select) return;
+  const val = `${sortKey}:${sortAsc ? 'asc' : 'desc'}`;
+  const hasOption = Array.from(select.options).some((opt) => opt.value === val);
+  if (hasOption) select.value = val;
 }
 
 function renderExplorer() {
@@ -585,7 +863,13 @@ function renderExplorer() {
 }
 
 async function handleRename(item) {
-  const nextName = prompt(t('promptRename'), item.name);
+  const nextName = await openActionModal({
+    title: t('rename'),
+    desc: t('promptRename'),
+    defaultValue: item.name,
+    showInput: true,
+    confirmText: t('rename'),
+  });
   if (!nextName || !nextName.trim() || nextName.trim() === item.name) return;
   try {
     await apiJson('/api/rename', {
@@ -600,7 +884,14 @@ async function handleRename(item) {
 }
 
 async function handleDelete(item) {
-  if (!confirm(t('confirmDelete'))) return;
+  const ok = await openActionModal({
+    title: t('deleteBtn'),
+    desc: `${t('confirmDelete')} (${item.name})`,
+    showInput: false,
+    confirmText: t('deleteBtn'),
+    danger: true,
+  });
+  if (!ok) return;
   try {
     await apiJson('/api/delete', {
       method: 'POST',
@@ -640,7 +931,7 @@ function renderListView(items) {
     const link = document.createElement('a');
     link.className = 'item-link';
     link.href = item.isDirectory ? '#' : `/api/download?path=${encodeURIComponent(item.path)}`;
-    link.innerHTML = `<span>${getFileIcon(item)}</span><span>${escapeHtml(item.name)}</span>`;
+    link.innerHTML = `${getFileIconBadge(item)}<span>${escapeHtml(item.name)}</span>`;
     if (item.isDirectory) {
       link.addEventListener('click', (e) => {
         e.preventDefault();
@@ -728,7 +1019,7 @@ function renderGridView(items) {
 
     const icon = document.createElement('span');
     icon.className = 'grid-icon';
-    icon.textContent = getFileIcon(item);
+    icon.innerHTML = getFileIconBadge(item);
     icon.addEventListener('click', () => {
       if (item.isDirectory) loadFolder(item.path);
       else if (isPreviewable(item.name)) openPreview(item);
@@ -901,7 +1192,7 @@ async function collectDroppedItems(dataTransfer) {
   }));
 }
 
-const CHUNK_THRESHOLD = 4 * 1024 * 1024; // Use resumable chunked upload above 4 MB
+const CHUNK_THRESHOLD = 4 * 1024 * 1024;
 const CHUNK_SIZE = 8 * 1024 * 1024;
 
 function computeDeterministicUploadId(targetDir, relPath, file) {
@@ -982,7 +1273,6 @@ async function uploadSingleFile(item, targetDir, conflictMode, onProgress, abort
     return;
   }
 
-  // Resumable chunked upload for large files
   const uploadId = computeDeterministicUploadId(targetDir, item.relPath, item.file);
   let offset = 0;
   try {
@@ -1120,17 +1410,22 @@ $('soundToggle').addEventListener('click', () => {
   applySoundLabel();
 });
 
-$('themeToggle').addEventListener('click', () => {
+function toggleThemeHandler() {
   theme = theme === 'dark' ? 'light' : 'dark';
   localStorage.setItem('dt_theme', theme);
   applyTheme();
-});
+}
 
-$('langToggle').addEventListener('click', () => {
+function toggleLangHandler() {
   lang = lang === 'en' ? 'si' : 'en';
   localStorage.setItem('dt_lang', lang);
   applyTranslations();
-});
+}
+
+$('themeToggle').addEventListener('click', toggleThemeHandler);
+$('loginThemeToggle').addEventListener('click', toggleThemeHandler);
+$('langToggle').addEventListener('click', toggleLangHandler);
+$('loginLangToggle').addEventListener('click', toggleLangHandler);
 
 $('listViewBtn').addEventListener('click', () => {
   viewMode = 'list';
@@ -1156,40 +1451,138 @@ document.querySelectorAll('.sortable').forEach((th) => {
       sortKey = key;
       sortAsc = true;
     }
+    localStorage.setItem('dt_sort_key', sortKey);
+    localStorage.setItem('dt_sort_asc', sortAsc ? 'asc' : 'desc');
+    syncSortSelect();
     renderExplorer();
   });
+});
+
+$('sortSelect').addEventListener('change', (e) => {
+  const [key, dir] = String(e.target.value || 'upload:asc').split(':');
+  sortKey = key || 'upload';
+  sortAsc = dir !== 'desc';
+  localStorage.setItem('dt_sort_key', sortKey);
+  localStorage.setItem('dt_sort_asc', sortAsc ? 'asc' : 'desc');
+  renderExplorer();
+});
+
+// Login password visibility + Caps Lock detection
+$('toggleLoginPwdVis').addEventListener('click', () => {
+  const input = $('pinInput');
+  input.type = input.type === 'password' ? 'text' : 'password';
+});
+
+$('pinInput').addEventListener('keyup', (e) => {
+  if (typeof e.getModifierState === 'function') {
+    $('capsLockHint').classList.toggle('hidden', !e.getModifierState('CapsLock'));
+  }
 });
 
 $('pinForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('pinError').classList.add('hidden');
+  const submitBtn = $('loginSubmitBtn');
+  submitBtn.disabled = true;
   try {
     await apiJson('/api/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: $('pinInput').value }),
+      body: JSON.stringify({ password: $('pinInput').value }),
     });
+    $('pinInput').value = '';
     const ok = await loadInfo();
     if (ok) await loadFolder('');
   } catch (err) {
     $('pinError').textContent = err.message;
     $('pinError').classList.remove('hidden');
+    const card = $('loginCard');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+  } finally {
+    submitBtn.disabled = false;
   }
 });
 
-$('togglePinBtn').addEventListener('click', async () => {
-  const nextPin = prompt(t('promptSetPin'));
-  if (nextPin === null) return;
+$('logoutBtn').addEventListener('click', async () => {
   try {
-    const res = await apiJson('/api/pin', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: nextPin.trim() }),
-    });
-    renderPinStatus(res.pinRequired);
-    showToast(res.pinRequired ? 'PIN protection enabled' : 'PIN protection removed');
+    await apiJson('/api/logout', { method: 'POST' });
+  } catch {}
+  showLoginScreen(serverInfo && serverInfo.hostName);
+  showToast(t('loggedOutToast'));
+});
+
+// Host Password Modal listeners
+$('togglePinBtn').addEventListener('click', openPasswordModal);
+$('bannerSetPwdBtn').addEventListener('click', openPasswordModal);
+$('closePwdModalBtn').addEventListener('click', () => closePasswordModal(true));
+$('skipPwdBtn').addEventListener('click', () => closePasswordModal(true));
+$('passwordModalOverlay').addEventListener('click', (e) => {
+  if (e.target === $('passwordModalOverlay')) closePasswordModal(true);
+});
+
+$('toggleHostPwdVis').addEventListener('click', () => {
+  const input = $('hostPwdInput');
+  input.type = input.type === 'password' ? 'text' : 'password';
+});
+
+$('genPwdBtn').addEventListener('click', () => {
+  const input = $('hostPwdInput');
+  input.value = generateReadablePassword();
+  input.type = 'text';
+  $('pwdSetupError').classList.add('hidden');
+});
+
+$('copyModalPwdBtn').addEventListener('click', async () => {
+  const val = $('hostPwdInput').value.trim();
+  if (!val) return;
+  try {
+    await navigator.clipboard.writeText(val);
+    showToast(t('copied'));
+  } catch {
+    prompt('Copy password:', val);
+  }
+});
+
+$('pwdSetupForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('pwdSetupError').classList.add('hidden');
+  const nextPwd = $('hostPwdInput').value.trim();
+  if (!nextPwd) {
+    $('pwdSetupError').textContent = t('pwdRequiredErr');
+    $('pwdSetupError').classList.remove('hidden');
+    return;
+  }
+  try {
+    await saveHostPassword(nextPwd);
   } catch (err) {
-    showToast(err.message);
+    $('pwdSetupError').textContent = err.message;
+    $('pwdSetupError').classList.remove('hidden');
+  }
+});
+
+$('disablePwdBtn').addEventListener('click', async () => {
+  try {
+    await saveHostPassword('');
+  } catch (err) {
+    $('pwdSetupError').textContent = err.message;
+    $('pwdSetupError').classList.remove('hidden');
+  }
+});
+
+$('togglePeekVisBtn').addEventListener('click', () => {
+  hostPeekVisible = !hostPeekVisible;
+  renderHostPasswordPeek(Boolean(serverInfo && (serverInfo.passwordRequired || serverInfo.pinRequired)));
+});
+
+$('copyHostPwdBtn').addEventListener('click', async () => {
+  if (!currentHostPassword) return;
+  try {
+    await navigator.clipboard.writeText(currentHostPassword);
+    showToast(t('copied'));
+  } catch {
+    prompt('Copy password:', currentHostPassword);
   }
 });
 
@@ -1286,7 +1679,12 @@ $('searchInput').addEventListener('input', renderExplorer);
 $('refreshBtn').addEventListener('click', () => loadFolder(currentPath));
 
 $('newFolderBtn').addEventListener('click', async () => {
-  const name = prompt(t('promptFolderName'));
+  const name = await openActionModal({
+    title: t('newFolder'),
+    desc: t('promptFolderName'),
+    showInput: true,
+    confirmText: 'Create',
+  });
   if (!name || !name.trim()) return;
   try {
     await apiJson('/api/mkdir', {
@@ -1320,7 +1718,13 @@ $('downloadSelectedBtn').addEventListener('click', () => {
 
 $('moveSelectedBtn').addEventListener('click', async () => {
   if (selectedPaths.size === 0) return;
-  const destDir = prompt(t('promptMoveDest'), currentPath);
+  const destDir = await openActionModal({
+    title: t('moveSelected'),
+    desc: t('promptMoveDest'),
+    defaultValue: currentPath,
+    showInput: true,
+    confirmText: t('moveSelected'),
+  });
   if (destDir === null) return;
   try {
     await apiJson('/api/move', {
@@ -1337,7 +1741,14 @@ $('moveSelectedBtn').addEventListener('click', async () => {
 
 $('deleteSelectedBtn').addEventListener('click', async () => {
   if (selectedPaths.size === 0) return;
-  if (!confirm(t('confirmDelete'))) return;
+  const ok = await openActionModal({
+    title: t('deleteSelected'),
+    desc: `${t('confirmDelete')} (${selectedPaths.size} item(s))`,
+    showInput: false,
+    confirmText: t('deleteSelected'),
+    danger: true,
+  });
+  if (!ok) return;
   try {
     await apiJson('/api/delete', {
       method: 'POST',
@@ -1352,6 +1763,7 @@ $('deleteSelectedBtn').addEventListener('click', async () => {
 
 // Global Ctrl+V / Cmd+V Paste Upload (Screenshots & Quick Text)
 window.addEventListener('paste', async (e) => {
+  if (!$('pinOverlay').classList.contains('hidden')) return;
   const tag = (document.activeElement && document.activeElement.tagName) || '';
   const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
   const items = e.clipboardData ? Array.from(e.clipboardData.items || []) : [];
@@ -1389,6 +1801,7 @@ window.addEventListener('paste', async (e) => {
 (async function init() {
   applyTheme();
   applySoundLabel();
+  syncSortSelect();
   if (viewMode === 'grid') {
     $('gridViewBtn').classList.add('active');
     $('listViewBtn').classList.remove('active');

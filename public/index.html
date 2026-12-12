@@ -2,30 +2,116 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>LocalShare Studio — Zero-Data Wi-Fi Folder Transfer</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <div class="bg-glow bg-glow-1"></div>
-  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-3" aria-hidden="true"></div>
 
-  <!-- PIN Lock Overlay -->
-  <div id="pinOverlay" class="overlay hidden">
-    <div class="modal-card pin-card">
-      <div class="pin-badge">
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+  <!-- Password Login Overlay (for remote devices) -->
+  <div id="pinOverlay" class="overlay login-overlay hidden">
+    <div class="login-topbar">
+      <button id="loginThemeToggle" type="button" class="btn btn-ghost btn-sm">☀ / 🌙</button>
+      <button id="loginLangToggle" type="button" class="btn btn-ghost btn-sm">සිංහල / EN</button>
+    </div>
+    <div class="modal-card login-card" id="loginCard">
+      <div class="login-shield">
+        <div class="login-shield-ring"></div>
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
           <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          <circle cx="12" cy="16" r="1"></circle>
         </svg>
       </div>
-      <h2 data-i18n="pinTitle">PIN Required</h2>
-      <p class="muted" data-i18n="pinDesc">Enter the security PIN shown on the host laptop to access shared folders.</p>
-      <form id="pinForm">
-        <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" required />
-        <button type="submit" class="btn btn-primary" data-i18n="unlock">Unlock</button>
+      <div class="login-brand">LocalShare Studio</div>
+      <div id="loginHostBadge" class="login-host-pill hidden"></div>
+      <h2 data-i18n="pinTitle">Password Required</h2>
+      <p class="muted login-desc" data-i18n="pinDesc">Enter the access password set on the host laptop to log in and view shared folders.</p>
+      <form id="pinForm" class="login-form">
+        <div class="pwd-input-wrap">
+          <input id="pinInput" type="password" autocomplete="current-password" placeholder="Enter password..." required />
+          <button id="toggleLoginPwdVis" type="button" class="pwd-eye-btn" aria-label="Show password" title="Show / Hide">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+        <div id="capsLockHint" class="caps-hint hidden" data-i18n="capsLockOn">Caps Lock is ON</div>
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg" data-i18n="unlock">Log In</button>
       </form>
       <p id="pinError" class="error-text hidden"></p>
+      <div class="login-footer-note">
+        <span class="pulse-dot"></span>
+        <span data-i18n="zeroDataBadge">0% Internet Data • Local Wi-Fi</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Host Password Setup / Management Modal -->
+  <div id="passwordModalOverlay" class="overlay hidden">
+    <div class="modal-card setup-modal">
+      <div class="setup-header">
+        <div class="setup-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div class="setup-title-wrap">
+          <h3 id="pwdModalTitle" data-i18n="pwdModalTitle">Set Access Password</h3>
+          <p class="muted" data-i18n="pwdModalDesc">Give this password to the other person so they must log in before viewing or uploading files.</p>
+        </div>
+        <button id="closePwdModalBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Close">✕</button>
+      </div>
+
+      <form id="pwdSetupForm" class="setup-form">
+        <label for="hostPwdInput" class="field-label" data-i18n="pwdFieldLabel">Access Password</label>
+        <div class="pwd-input-row">
+          <div class="pwd-input-wrap" style="flex:1">
+            <input id="hostPwdInput" type="password" autocomplete="new-password" placeholder="e.g. Share@2026" />
+            <button id="toggleHostPwdVis" type="button" class="pwd-eye-btn" aria-label="Show password" title="Show / Hide">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+          <button id="genPwdBtn" type="button" class="btn btn-secondary" data-i18n="generatePwd">Generate</button>
+          <button id="copyModalPwdBtn" type="button" class="btn btn-ghost" data-i18n="copy">Copy</button>
+        </div>
+        <p class="muted setup-hint" data-i18n="pwdSetupHint">Updating the password will automatically require all other devices to log in again.</p>
+        <p id="pwdSetupError" class="error-text hidden"></p>
+        <div class="setup-actions">
+          <button id="disablePwdBtn" type="button" class="btn btn-danger-soft hidden" data-i18n="removePwd">Remove Password</button>
+          <div class="setup-actions-right">
+            <button id="skipPwdBtn" type="button" class="btn btn-ghost" data-i18n="cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary" data-i18n="savePwd">Save Password</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Clean In-App Action Modal (New Folder / Rename / Move / Delete Confirm) -->
+  <div id="actionModalOverlay" class="overlay hidden">
+    <div class="modal-card action-modal">
+      <div class="action-modal-header">
+        <h3 id="actionModalTitle">Confirm</h3>
+        <button id="closeActionModalBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Close">✕</button>
+      </div>
+      <form id="actionModalForm" class="action-modal-body">
+        <p id="actionModalDesc" class="muted"></p>
+        <input id="actionModalInput" type="text" class="action-modal-input hidden" autocomplete="off" />
+        <div class="action-modal-footer">
+          <button id="actionModalCancelBtn" type="button" class="btn btn-ghost" data-i18n="cancel">Cancel</button>
+          <button id="actionModalConfirmBtn" type="submit" class="btn btn-primary">OK</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -48,7 +134,7 @@
     </div>
   </div>
 
-  <div class="app-shell">
+  <div id="appShell" class="app-shell hidden">
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
@@ -65,6 +151,7 @@
             <h1>LocalShare Studio</h1>
             <span class="pill pill-green"><span class="pulse-dot"></span> <span data-i18n="zeroDataBadge">0% Internet Data • Local Wi-Fi</span></span>
             <span id="sseStatusPill" class="pill pill-subtle" data-i18n="liveSync">Live Sync</span>
+            <span id="hostRolePill" class="pill pill-blue hidden" data-i18n="hostAdmin">Host Admin</span>
           </div>
           <p class="subtitle" id="hostMeta">Connecting to local transfer engine...</p>
         </div>
@@ -74,44 +161,80 @@
         <button id="soundToggle" class="btn btn-ghost" title="Toggle Notification Sound">🔔 Sound</button>
         <button id="themeToggle" class="btn btn-ghost" title="Toggle Dark/Light Theme">☀ / 🌙</button>
         <button id="langToggle" class="btn btn-ghost" title="Switch Language">සිංහල / EN</button>
+        <button id="logoutBtn" class="btn btn-danger-soft hidden" data-i18n="logout">Log Out</button>
       </div>
     </header>
+
+    <!-- Host Unprotected Banner (shown only on localhost when no password is set) -->
+    <section id="openSecurityBanner" class="security-banner hidden">
+      <div class="security-banner-left">
+        <span class="security-banner-icon">🔓</span>
+        <div>
+          <strong data-i18n="openBannerTitle">No Password Set Yet</strong>
+          <p class="muted" data-i18n="openBannerDesc">Anyone on the same Wi-Fi can open this link without logging in. Set a password to protect your shared files.</p>
+        </div>
+      </div>
+      <button id="bannerSetPwdBtn" class="btn btn-primary btn-sm" data-i18n="setPin">Set Password</button>
+    </section>
 
     <!-- Telemetry & Stats Row -->
     <section class="stats-grid">
       <div class="stat-card">
-        <span class="stat-label" data-i18n="statDevices">Connected Devices</span>
+        <div class="stat-top">
+          <span class="stat-label" data-i18n="statDevices">Connected Devices</span>
+          <span class="stat-icon stat-icon-blue">📱</span>
+        </div>
         <div class="stat-value-row">
           <strong id="statDevicesCount">1</strong>
           <div id="deviceBadges" class="device-badges"></div>
         </div>
       </div>
       <div class="stat-card">
-        <span class="stat-label" data-i18n="statTransferred">Session Data Moved</span>
+        <div class="stat-top">
+          <span class="stat-label" data-i18n="statTransferred">Session Data Moved</span>
+          <span class="stat-icon stat-icon-green">⚡</span>
+        </div>
         <div class="stat-value-row">
           <strong id="statTotalMoved">0 B</strong>
-          <span id="statFilesCount" class="muted">0 files</span>
+          <span id="statFilesCount" class="muted">0 transfers</span>
         </div>
       </div>
       <div class="stat-card">
-        <span class="stat-label" data-i18n="statFolderItems">Current Folder</span>
+        <div class="stat-top">
+          <span class="stat-label" data-i18n="statFolderItems">Current Folder</span>
+          <span class="stat-icon stat-icon-amber">📂</span>
+        </div>
         <div class="stat-value-row">
           <strong id="statFolderSize">0 B</strong>
           <span id="statFolderCount" class="muted">0 items</span>
         </div>
       </div>
       <div class="stat-card">
-        <span class="stat-label" data-i18n="statDisk">Host Disk Free</span>
+        <div class="stat-top">
+          <span class="stat-label" data-i18n="statDisk">Host Disk Free</span>
+          <span class="stat-icon stat-icon-purple">💾</span>
+        </div>
         <div class="stat-value-row">
           <strong id="statDiskFree">—</strong>
           <span id="statDiskTotal" class="muted"></span>
         </div>
+        <div class="mini-bar-track">
+          <div id="diskUsedBar" class="mini-bar-fill" style="width: 0%"></div>
+        </div>
       </div>
-      <div class="stat-card">
-        <span class="stat-label" data-i18n="statSecurity">Access Security</span>
+      <div class="stat-card stat-card-security">
+        <div class="stat-top">
+          <span class="stat-label" data-i18n="statSecurity">Access Security</span>
+          <span id="statPinIcon" class="stat-icon stat-icon-green">🔒</span>
+        </div>
         <div class="stat-value-row">
           <strong id="statPinLabel">Open LAN</strong>
-          <button id="togglePinBtn" class="btn btn-secondary btn-xs hidden" data-i18n="setPin">Set PIN</button>
+          <button id="togglePinBtn" class="btn btn-secondary btn-xs hidden" data-i18n="setPin">Set Password</button>
+        </div>
+        <div id="hostPwdPeekRow" class="pwd-peek-row hidden">
+          <code id="hostPwdValue" class="pwd-peek-code">••••••</code>
+          <button id="togglePeekVisBtn" type="button" class="btn btn-ghost btn-2xs" title="Show/Hide Password">👁</button>
+          <button id="copyHostPwdBtn" type="button" class="btn btn-ghost btn-2xs" title="Copy Password">📋</button>
         </div>
       </div>
     </section>
@@ -148,7 +271,7 @@
         <section id="dropZone" class="card upload-card">
           <div class="upload-inner">
             <div class="upload-icon-box">
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="17 8 12 3 7 8"></polyline>
                 <line x1="12" y1="3" x2="12" y2="15"></line>
@@ -203,6 +326,13 @@
             <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb"></nav>
             <div class="toolbar-actions">
               <input id="searchInput" type="search" class="search-input" placeholder="Filter files..." />
+              <select id="sortSelect" class="select select-sm" title="Sort order" aria-label="Sort order">
+                <option value="upload:asc" data-i18n="sortUploadAsc">Upload Order</option>
+                <option value="upload:desc" data-i18n="sortUploadDesc">Latest First</option>
+                <option value="name:asc" data-i18n="sortNameAsc">Name (A–Z)</option>
+                <option value="size:desc" data-i18n="sortSizeDesc">Largest First</option>
+                <option value="mtime:desc" data-i18n="sortMtimeDesc">Newest Modified</option>
+              </select>
               <div class="view-toggle" role="group" aria-label="View mode">
                 <button id="listViewBtn" class="btn btn-ghost btn-xs active" title="List View">☰</button>
                 <button id="gridViewBtn" class="btn btn-ghost btn-xs" title="Grid View">⊞</button>

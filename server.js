@@ -16,7 +16,7 @@ function parseArgs(argv) {
   const opts = {
     port: Number(process.env.PORT) || DEFAULT_PORT,
     dir: process.env.SHARE_DIR || path.join(__dirname, 'shared'),
-    pin: process.env.SHARE_PIN || '',
+    pin: process.env.SHARE_PASSWORD || process.env.SHARE_PIN || '',
   };
 
   for (let i = 2; i < argv.length; i++) {
@@ -25,7 +25,7 @@ function parseArgs(argv) {
       opts.port = Number(argv[++i]) || DEFAULT_PORT;
     } else if ((arg === '--dir' || arg === '-d') && argv[i + 1]) {
       opts.dir = argv[++i];
-    } else if (arg === '--pin' && argv[i + 1]) {
+    } else if ((arg === '--pin' || arg === '--password' || arg === '--pass') && argv[i + 1]) {
       opts.pin = String(argv[++i]);
     } else if (!arg.startsWith('-') && !opts.positionalDirUsed) {
       opts.dir = arg;
@@ -39,6 +39,29 @@ const config = parseArgs(process.argv);
 let sharedRoot = path.resolve(config.dir);
 let pinCode = config.pin.trim();
 const validTokens = new Set();
+const authFailures = new Map();
+const uploadOrderMap = new Map();
+let lastUploadOrder = 0;
+
+function nextUploadOrder() {
+  const now = Date.now() * 1000;
+  lastUploadOrder = now > lastUploadOrder ? now : lastUploadOrder + 1;
+  return lastUploadOrder;
+}
+
+function recordUploadOrder(relPath) {
+  const clean = sanitizeRelativePath(relPath);
+  if (!clean) return;
+  const parts = clean.split('/');
+  let acc = '';
+  for (let i = 0; i < parts.length - 1; i++) {
+    acc = acc ? `${acc}/${parts[i]}` : parts[i];
+    if (!uploadOrderMap.has(acc)) {
+      uploadOrderMap.set(acc, nextUploadOrder());
+    }
+  }
+  uploadOrderMap.set(clean, nextUploadOrder());
+}
 
 if (!fs.existsSync(sharedRoot)) {
   fs.mkdirSync(sharedRoot, { recursive: true });
@@ -78,7 +101,7 @@ function getClientMeta(req) {
     ip,
     os: osName,
     browser,
-    isHost: ip === '127.0.0.1' || ip === '::1',
+    isHost: isHostAddress(ip),
     label: `${osName} • ${ip === '::1' ? 'localhost' : ip}`,
   };
 }
@@ -168,9 +191,22 @@ function getLocalIPv4Addresses() {
   return results;
 }
 
+function isHostAddress(ip) {
+  const clean = String(ip || '').startsWith('::ffff:') ? String(ip).slice(7) : String(ip || '');
+  if (clean === '127.0.0.1' || clean === '::1') return true;
+  const interfaces = os.networkInterfaces();
+  for (const addrs of Object.values(interfaces)) {
+    if (!addrs) continue;
+    for (const addr of addrs) {
+      if (addr.address === clean) return true;
+    }
+  }
+  return false;
+}
+
 function isLocalhostRequest(req) {
   const remote = req.socket && req.socket.remoteAddress ? req.socket.remoteAddress : '';
-  return remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  return isHostAddress(remote);
 }
 
 function parseCookies(req) {
@@ -187,15 +223,23 @@ function parseCookies(req) {
   return out;
 }
 
+function verifyPassword(input, expected) {
+  if (!expected) return true;
+  const a = Buffer.from(String(input || ''), 'utf8');
+  const b = Buffer.from(String(expected), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 function isAuthorized(req, urlObj) {
   if (!pinCode) return true;
   if (isLocalhostRequest(req)) return true;
   const cookies = parseCookies(req);
   if (cookies.dt_token && validTokens.has(cookies.dt_token)) return true;
-  const headerPin = req.headers['x-pin'];
-  if (headerPin && String(headerPin) === pinCode) return true;
-  const queryPin = urlObj.searchParams.get('pin');
-  if (queryPin && queryPin === pinCode) return true;
+  const headerPin = req.headers['x-password'] || req.headers['x-pin'];
+  if (headerPin && verifyPassword(String(headerPin), pinCode)) return true;
+  const queryPin = urlObj.searchParams.get('password') || urlObj.searchParams.get('pin');
+  if (queryPin && verifyPassword(queryPin, pinCode)) return true;
   return false;
 }
 
@@ -474,6 +518,7 @@ async function handleRequest(req, res) {
   // Public info endpoint
   if (req.method === 'GET' && pathname === '/api/info') {
     const authed = isAuthorized(req, urlObj);
+    const isHost = isLocalhostRequest(req);
     const ips = getLocalIPv4Addresses();
     const urls = ips.map((ip) => ({
       name: ip.name,
@@ -485,7 +530,9 @@ async function handleRequest(req, res) {
     sendJson(res, 200, {
       authorized: authed,
       pinRequired: Boolean(pinCode),
-      isLocalhost: isLocalhostRequest(req),
+      passwordRequired: Boolean(pinCode),
+      currentPassword: isHost ? pinCode : undefined,
+      isLocalhost: isHost,
       hostName: os.hostname(),
       mdnsUrl: `http://${rawHost}.local:${activePort}`,
       platform: process.platform,
@@ -503,17 +550,39 @@ async function handleRequest(req, res) {
 
   if (req.method === 'POST' && pathname === '/api/auth') {
     try {
+      const clientKey = actorMeta.ip || 'unknown';
+      const now = Date.now();
+      const failureState = authFailures.get(clientKey);
+      if (failureState && failureState.lockedUntil > now) {
+        const retryAfter = Math.ceil((failureState.lockedUntil - now) / 1000);
+        return sendJson(res, 429, {
+          error: `Too many failed attempts. Try again in ${retryAfter}s.`,
+          retryAfter,
+        });
+      }
+
       const body = await readJsonBody(req);
-      if (!pinCode || String(body.pin || '') === pinCode) {
+      const candidate = body.password !== undefined ? body.password : body.pin;
+      if (!pinCode || verifyPassword(String(candidate || ''), pinCode)) {
+        authFailures.delete(clientKey);
         const token = crypto.randomBytes(24).toString('hex');
         validTokens.add(token);
+        if (pinCode && !isLocalhostRequest(req)) {
+          recordActivity(actorMeta, 'logged-in', 'Password verified', 0);
+        }
         res.writeHead(200, {
           'Content-Type': 'application/json; charset=utf-8',
           'Set-Cookie': `dt_token=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`,
         });
         res.end(JSON.stringify({ ok: true }));
       } else {
-        sendJson(res, 401, { error: 'Incorrect PIN' });
+        const nextCount = (failureState ? failureState.count : 0) + 1;
+        if (nextCount >= 5) {
+          authFailures.set(clientKey, { count: 0, lockedUntil: now + 15000 });
+        } else {
+          authFailures.set(clientKey, { count: nextCount, lockedUntil: 0 });
+        }
+        sendJson(res, 401, { error: 'Incorrect password' });
       }
     } catch (err) {
       sendJson(res, 400, { error: err.message });
@@ -521,8 +590,21 @@ async function handleRequest(req, res) {
     return;
   }
 
+  if (req.method === 'POST' && pathname === '/api/logout') {
+    const cookies = parseCookies(req);
+    if (cookies.dt_token) {
+      validTokens.delete(cookies.dt_token);
+    }
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Set-Cookie': 'dt_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
+    });
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+
   if (!isAuthorized(req, urlObj)) {
-    sendJson(res, 401, { error: 'PIN required' });
+    sendJson(res, 401, { error: 'Password required' });
     return;
   }
 
@@ -571,12 +653,15 @@ async function handleRequest(req, res) {
           const isDir = st.isDirectory();
           const size = isDir ? 0 : st.size;
           totalFolderSize += size;
+          const itemRel = cleanRel ? `${cleanRel}/${d.name}` : d.name;
+          const fallbackOrder = Math.floor((st.birthtimeMs || st.ctimeMs || st.mtimeMs || 0) * 1000);
           items.push({
             name: d.name,
-            path: cleanRel ? `${cleanRel}/${d.name}` : d.name,
+            path: itemRel,
             isDirectory: isDir,
             size,
             mtime: st.mtimeMs,
+            uploadOrder: uploadOrderMap.has(itemRel) ? uploadOrderMap.get(itemRel) : fallbackOrder,
           });
         } catch {
           // Skip unreadable files
@@ -585,6 +670,7 @@ async function handleRequest(req, res) {
 
       items.sort((a, b) => {
         if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
+        if (a.uploadOrder !== b.uploadOrder) return a.uploadOrder - b.uploadOrder;
         return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
       });
 
@@ -750,6 +836,7 @@ async function handleRequest(req, res) {
       }
 
       const savedRel = path.relative(sharedRoot, finalPath).replace(/\\/g, '/');
+      recordUploadOrder(savedRel);
       sessionStats.uploadedBytes += writtenBytes;
       sessionStats.filesTransferred += 1;
       recordActivity(actorMeta, 'uploaded', savedRel, writtenBytes);
@@ -858,6 +945,7 @@ async function handleRequest(req, res) {
           await fsp.utimes(finalPath, dt, dt).catch(() => {});
         }
         const savedRel = path.relative(sharedRoot, finalPath).replace(/\\/g, '/');
+        recordUploadOrder(savedRel);
         sessionStats.filesTransferred += 1;
         recordActivity(actorMeta, 'uploaded', savedRel, totalSize);
         broadcastEvent('fs-change', { action: 'upload', dir: sanitizeRelativePath(rawTargetDir) });
@@ -921,6 +1009,11 @@ async function handleRequest(req, res) {
           return sendJson(res, 409, { error: `Item "${itemName}" already exists in destination` });
         }
         await fsp.rename(fullPath, targetFull);
+        const destRel = destCleanRel ? `${destCleanRel}/${itemName}` : itemName;
+        if (uploadOrderMap.has(cleanRel)) {
+          uploadOrderMap.set(destRel, uploadOrderMap.get(cleanRel));
+          uploadOrderMap.delete(cleanRel);
+        }
       }
       recordActivity(actorMeta, 'moved', `${paths.length} item(s) -> /${destCleanRel}`, 0);
       broadcastEvent('fs-change', { action: 'move' });
@@ -937,6 +1030,7 @@ async function handleRequest(req, res) {
       const rel = parent ? `${parent}/${name}` : name;
       const { cleanRel, fullPath } = resolveInsideRoot(rel);
       await fsp.mkdir(fullPath, { recursive: true });
+      recordUploadOrder(cleanRel);
       recordActivity(actorMeta, 'mkdir', cleanRel, 0);
       broadcastEvent('fs-change', { action: 'mkdir', dir: sanitizeRelativePath(parent) });
       return sendJson(res, 200, { ok: true, path: cleanRel });
@@ -960,6 +1054,10 @@ async function handleRequest(req, res) {
         return sendJson(res, 409, { error: 'An item with that name already exists' });
       }
       await fsp.rename(fullPath, destFullPath);
+      if (uploadOrderMap.has(cleanRel)) {
+        uploadOrderMap.set(destRel, uploadOrderMap.get(cleanRel));
+        uploadOrderMap.delete(cleanRel);
+      }
       recordActivity(actorMeta, 'renamed', `${cleanRel} -> ${newName}`, 0);
       broadcastEvent('fs-change', { action: 'rename', dir: parentRel });
       return sendJson(res, 200, { ok: true, path: destRel });
@@ -1030,20 +1128,83 @@ async function handleRequest(req, res) {
       }
       sharedRoot = resolved;
       recordActivity(actorMeta, 'changed-root', sharedRoot, 0);
-      broadcastEvent('settings', { sharedRoot, pinRequired: Boolean(pinCode) });
+      broadcastEvent('settings', {
+        sharedRoot,
+        pinRequired: Boolean(pinCode),
+        passwordRequired: Boolean(pinCode),
+      });
       broadcastEvent('fs-change', { action: 'root' });
       return sendJson(res, 200, { ok: true, sharedRoot });
     }
 
-    if (req.method === 'POST' && pathname === '/api/pin') {
-      if (!isLocalhostRequest(req)) {
-        return sendJson(res, 403, { error: 'Only the host laptop can change PIN security' });
+    if (req.method === 'POST' && (pathname === '/api/pin' || pathname === '/api/password')) {
+      const isHost = isLocalhostRequest(req);
+      if (!isHost && pinCode) {
+        return sendJson(res, 403, { error: 'Only the host laptop can change an existing password' });
       }
       const body = await readJsonBody(req);
-      pinCode = String(body.pin || '').trim();
+      const nextPwd = body.password !== undefined ? body.password : body.pin;
+      const trimmedPwd = String(nextPwd || '').trim();
+      if (!isHost && !trimmedPwd) {
+        return sendJson(res, 400, { error: 'Password cannot be empty' });
+      }
+      pinCode = trimmedPwd;
       validTokens.clear();
-      broadcastEvent('settings', { sharedRoot, pinRequired: Boolean(pinCode) });
-      return sendJson(res, 200, { ok: true, pinRequired: Boolean(pinCode) });
+      authFailures.clear();
+
+      // If a non-host device just set the initial password, keep that device signed in
+      const callerCookies = parseCookies(req);
+      let issuedCookieHeader = null;
+      let callerToken = null;
+      if (!isHost && pinCode) {
+        callerToken = crypto.randomBytes(24).toString('hex');
+        validTokens.add(callerToken);
+        issuedCookieHeader = `dt_token=${encodeURIComponent(callerToken)}; Path=/; HttpOnly; SameSite=Lax`;
+      }
+
+      const settingsPayload = {
+        sharedRoot,
+        pinRequired: Boolean(pinCode),
+        passwordRequired: Boolean(pinCode),
+      };
+      for (const client of Array.from(sseClients)) {
+        if (client.res.writableEnded || client.res.destroyed) continue;
+        const sameNonHostCaller = !isHost && client.meta.ip === actorMeta.ip && client.meta.browser === actorMeta.browser;
+        if (!client.meta.isHost && pinCode && !sameNonHostCaller) {
+          client.res.write(`event: auth-required\ndata: ${JSON.stringify({ reason: 'password-changed' })}\n\n`);
+          client.res.end();
+          sseClients.delete(client);
+        } else {
+          const payload = client.meta.isHost
+            ? { ...settingsPayload, currentPassword: pinCode }
+            : settingsPayload;
+          client.res.write(`event: settings\ndata: ${JSON.stringify(payload)}\n\n`);
+        }
+      }
+
+      if (pinCode) {
+        recordActivity(actorMeta, 'password-set', 'Access lock enabled', 0);
+      } else {
+        recordActivity(actorMeta, 'password-cleared', 'Open LAN access', 0);
+      }
+
+      const responseBody = JSON.stringify({
+        ok: true,
+        pinRequired: Boolean(pinCode),
+        passwordRequired: Boolean(pinCode),
+        currentPassword: isHost ? pinCode : undefined,
+      });
+      const headers = {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': Buffer.byteLength(responseBody),
+        'Cache-Control': 'no-store',
+      };
+      if (issuedCookieHeader) {
+        headers['Set-Cookie'] = issuedCookieHeader;
+      }
+      res.writeHead(200, headers);
+      res.end(responseBody);
+      return;
     }
 
     sendJson(res, 404, { error: 'API endpoint not found' });
@@ -1079,7 +1240,7 @@ function startServer(portToTry, retriesLeft = 10) {
     console.log('  LocalShare Wi-Fi — Zero-Data Folder Transfer Server!');
     console.log('======================================================');
     console.log(`  Shared Folder : ${sharedRoot}`);
-    console.log(`  PIN Protected : ${pinCode ? 'YES' : 'No'}`);
+    console.log(`  Password Lock : ${pinCode ? 'YES' : 'No (Set from Host UI)'}`);
     console.log(`  This Laptop   : http://localhost:${activePort}`);
     if (ips.length > 0) {
       console.log('\n  Open one of these URLs on your other laptop (Mac/Windows):');

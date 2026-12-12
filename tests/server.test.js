@@ -302,6 +302,93 @@ test('LocalShare Studio end-to-end API, resumable chunks, hash, move, and ZIP st
       body: JSON.stringify({ pin: '4321' }),
     })).status, 200);
 
+    // Alphanumeric password setup via /api/password, /api/info, /api/logout, and rate limiting
+    const setPwdRes = await fetch(`${base}/api/password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'MySecret#2026' }),
+    });
+    assert.equal(setPwdRes.status, 200);
+    const setPwdData = await setPwdRes.json();
+    assert.equal(setPwdData.passwordRequired, true);
+    assert.equal(setPwdData.currentPassword, 'MySecret#2026');
+
+    const hostInfoAfter = await (await fetch(`${base}/api/info`)).json();
+    assert.equal(hostInfoAfter.passwordRequired, true);
+    assert.equal(hostInfoAfter.currentPassword, 'MySecret#2026');
+
+    const okAuth = await fetch(`${base}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'MySecret#2026' }),
+    });
+    assert.equal(okAuth.status, 200);
+    const setCookie = okAuth.headers.get('set-cookie') || '';
+    assert(setCookie.includes('dt_token='));
+
+    const logoutRes = await fetch(`${base}/api/logout`, {
+      method: 'POST',
+      headers: { Cookie: setCookie.split(';')[0] },
+    });
+    assert.equal(logoutRes.status, 200);
+
+    // Rate limit kicks in after 5 failed attempts
+    for (let i = 0; i < 5; i++) {
+      const bad = await fetch(`${base}/api/auth`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'wrong' }),
+      });
+      assert.equal(bad.status, 401);
+    }
+    const lockedRes = await fetch(`${base}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'wrong' }),
+    });
+    assert.equal(lockedRes.status, 429);
+
+    // Clear password resets rate limit and restores open mode
+    const clearPwdRes = await fetch(`${base}/api/password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: '' }),
+    });
+    assert.equal(clearPwdRes.status, 200);
+    assert.equal((await clearPwdRes.json()).passwordRequired, false);
+
+    // Upload order preservation (regardless of file name or client mtime)
+    await fetch(`${base}/api/mkdir`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parent: '', name: 'OrderTest' }),
+    });
+    const orderFiles = [
+      { name: 'z-first.txt', mtime: '1600000000000' },
+      { name: 'a-second.txt', mtime: '1700000000000' },
+      { name: 'm-third.txt', mtime: '1500000000000' },
+    ];
+    for (const f of orderFiles) {
+      const up = await fetch(`${base}/api/upload`, {
+        method: 'POST',
+        headers: {
+          'X-Target-Dir': encodeURIComponent('OrderTest'),
+          'X-Relative-Path': encodeURIComponent(f.name),
+          'X-Mtime': f.mtime,
+          'X-Conflict': 'overwrite',
+        },
+        body: Buffer.from(f.name, 'utf8'),
+      });
+      assert.equal(up.status, 200);
+    }
+    const orderList = await (await fetch(`${base}/api/list?path=OrderTest`)).json();
+    assert.deepEqual(
+      orderList.items.map((it) => it.name),
+      ['z-first.txt', 'a-second.txt', 'm-third.txt']
+    );
+    assert(orderList.items[0].uploadOrder < orderList.items[1].uploadOrder);
+    assert(orderList.items[1].uploadOrder < orderList.items[2].uploadOrder);
+
     // Path traversal blocked
     assert.equal((await fetch(`${base}/api/download?path=${encodeURIComponent('../server.js')}`)).status, 500);
 
@@ -309,7 +396,7 @@ test('LocalShare Studio end-to-end API, resumable chunks, hash, move, and ZIP st
     assert.equal((await fetch(`${base}/api/delete`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ paths: ['Pack'] }),
+      body: JSON.stringify({ paths: ['Pack', 'OrderTest'] }),
     })).status, 200);
   } finally {
     if (proc && !proc.killed) proc.kill();
